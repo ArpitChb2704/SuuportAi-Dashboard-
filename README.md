@@ -333,6 +333,13 @@ Agent has full control
 
 ---
 
-## License
+## Snapshots
 
-MIT
+<img width="2930" height="1650" alt="image" src="https://github.com/user-attachments/assets/735d3734-707b-490d-941d-bc05ec6e8eb2" />
+<img width="2920" height="1660" alt="image" src="https://github.com/user-attachments/assets/682d266e-4542-4361-b372-3c41a52cd24e" />
+<img width="2920" height="1666" alt="image" src="https://github.com/user-attachments/assets/250f5ae7-ed73-47c6-b381-ff1a285248a8" />
+<img width="1464" height="1622" alt="image" src="https://github.com/user-attachments/assets/abcb371c-61a0-4834-9f58-387c37098165" />
+<img width="2926" height="1660" alt="image" src="https://github.com/user-attachments/assets/28967ca3-1948-403e-b3bf-c235fbbacf1d" />
+
+
+
