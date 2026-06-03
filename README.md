@@ -340,6 +340,11 @@ Agent has full control
 <img width="2920" height="1666" alt="image" src="https://github.com/user-attachments/assets/250f5ae7-ed73-47c6-b381-ff1a285248a8" />
 <img width="1464" height="1622" alt="image" src="https://github.com/user-attachments/assets/abcb371c-61a0-4834-9f58-387c37098165" />
 <img width="2926" height="1660" alt="image" src="https://github.com/user-attachments/assets/28967ca3-1948-403e-b3bf-c235fbbacf1d" />
+<img width="1231" height="827" alt="Screenshot 2026-06-03 at 10 20 19 PM" src="https://github.com/user-attachments/assets/7d4aaf95-45c5-4a94-a681-a47b651da4db" />
+<img width="1032" height="316" alt="Screenshot 2026-06-03 at 10 21 34 PM" src="https://github.com/user-attachments/assets/ac23cfe2-2b71-47c1-b861-60ddd3ae58a1" />
+<img width="1224" height="401" alt="Screenshot 2026-06-03 at 10 21 17 PM" src="https://github.com/user-attachments/assets/da67c5ec-389a-4afd-99ce-e66e6812d07d" />
+
+
 
 
 
