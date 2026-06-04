@@ -4,7 +4,8 @@ import { companiesApi, ticketsApi } from '../api/client'
 import { useAuthStore } from '../store/auth'
 import { StatusBadge, PriorityBadge, PageLoader } from '../components/ui'
 import { timeAgo } from '../lib/utils'
-import { Ticket, Users, CheckCircle, Clock, AlertTriangle, Bot } from 'lucide-react'
+import { Ticket, Users, CheckCircle, Clock, AlertTriangle, Bot, Star } from 'lucide-react'
+import { activityApi, csatApi } from '../api/client'
 
 function StatCard({ icon: Icon, label, value, color }) {
   return (
@@ -28,6 +29,8 @@ export default function DashboardPage() {
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [sla, setSla] = useState(null)
+  const [csat, setCsat] = useState(null)
 
   useEffect(() => {
     // If no company_id, stop loading immediately — don't spin forever
@@ -39,12 +42,16 @@ export default function DashboardPage() {
 
     const load = async () => {
       try {
-        const [statsRes, ticketsRes] = await Promise.all([
+        const [statsRes, ticketsRes, slaRes, csatRes] = await Promise.all([
           companiesApi.stats(user.company_id),
           ticketsApi.list({ company_id: user.company_id, limit: 10 }),
+          activityApi.companySLA(user.company_id).catch(() => ({ data: null })),
+          csatApi.companyStats(user.company_id).catch(() => ({ data: null })),
         ])
         setStats(statsRes.data || {})
         setTickets(ticketsRes.data || [])
+        setSla(slaRes.data)
+        setCsat(csatRes.data)
       } catch (err) {
         console.error('Dashboard load error:', err)
         setError(err.response?.data?.detail || 'Failed to load dashboard')
@@ -78,11 +85,73 @@ export default function DashboardPage() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
         <StatCard icon={Ticket}        label="Open"        value={stats.open}        color="bg-blue-50 text-blue-600" />
         <StatCard icon={Clock}         label="In progress" value={stats.in_progress} color="bg-purple-50 text-purple-600" />
         <StatCard icon={AlertTriangle} label="Waiting"     value={stats.waiting}     color="bg-yellow-50 text-yellow-600" />
         <StatCard icon={CheckCircle}   label="Resolved"    value={stats.resolved}    color="bg-green-50 text-green-600" />
+      </div>
+
+      {/* SLA + CSAT row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
+        {sla && (
+          <div className="card p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Clock className="h-4 w-4 text-gray-400" />
+              <h3 className="text-sm font-medium text-gray-900">SLA Status</h3>
+            </div>
+            <div className="flex gap-4">
+              <div className="flex-1 text-center">
+                <p className="text-xl font-semibold text-red-600">{sla.breached || 0}</p>
+                <p className="text-xs text-gray-400">Breached</p>
+              </div>
+              <div className="flex-1 text-center">
+                <p className="text-xl font-semibold text-orange-500">{sla.at_risk || 0}</p>
+                <p className="text-xs text-gray-400">At risk</p>
+              </div>
+              <div className="flex-1 text-center">
+                <p className="text-xl font-semibold text-green-600">{sla.ok || 0}</p>
+                <p className="text-xs text-gray-400">On track</p>
+              </div>
+            </div>
+            {sla.breached_tickets?.length > 0 && (
+              <div className="mt-3 space-y-1">
+                <p className="text-xs font-medium text-red-600">Overdue:</p>
+                {sla.breached_tickets.slice(0, 3).map(t => (
+                  <Link key={t.id} to={`/tickets/${t.id}`} className="block text-xs text-gray-600 hover:text-brand-600 truncate">
+                    #{t.id} {t.title}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {csat && csat.total > 0 && (
+          <div className="card p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Star className="h-4 w-4 text-yellow-400" />
+              <h3 className="text-sm font-medium text-gray-900">Customer Satisfaction</h3>
+            </div>
+            <div className="flex items-center gap-3">
+              <div>
+                <p className="text-3xl font-bold text-gray-900">{csat.average}</p>
+                <p className="text-xs text-gray-400">avg out of 5</p>
+              </div>
+              <div className="flex-1 space-y-1">
+                {[5,4,3,2,1].map(s => (
+                  <div key={s} className="flex items-center gap-2">
+                    <span className="text-xs text-gray-400 w-3">{s}</span>
+                    <div className="flex-1 bg-gray-100 rounded-full h-1.5">
+                      <div className="bg-yellow-400 h-1.5 rounded-full" style={{width: `${csat.total ? (csat.breakdown[s] / csat.total) * 100 : 0}%`}} />
+                    </div>
+                    <span className="text-xs text-gray-400 w-4">{csat.breakdown[s] || 0}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <p className="text-xs text-gray-400 mt-2">{csat.total} ratings total</p>
+          </div>
+        )}
       </div>
 
       {/* Recent tickets */}

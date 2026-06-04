@@ -78,3 +78,40 @@ export const invitesApi = {
 }
 
 export default api
+
+export const smartReplyApi = {
+  generate: (ticketId, replyType) => api.post(`/smart-reply/${ticketId}`, { reply_type: replyType }),
+  types: () => api.get('/smart-reply/types'),
+}
+
+export const csatApi = {
+  submit: (ticketId, data) => api.post(`/csat/${ticketId}`, data),
+  get: (ticketId) => api.get(`/csat/${ticketId}`),
+  companyStats: (companyId) => api.get(`/csat/company/${companyId}/stats`),
+  agentStats: (agentId) => api.get(`/csat/agent/${agentId}/stats`),
+}
+
+export const activityApi = {
+  timeline: (ticketId) => api.get(`/activity/ticket/${ticketId}`),
+  companySLA: (companyId) => api.get(`/activity/company/${companyId}/sla`),
+}
+
+export const cannedApi = {
+  list: (companyId, search) => api.get(`/canned/${companyId}`, { params: search ? { search } : {} }),
+  create: (companyId, data) => api.post(`/canned/${companyId}`, data),
+  update: (companyId, id, data) => api.put(`/canned/${companyId}/${id}`, data),
+  delete: (companyId, id) => api.delete(`/canned/${companyId}/${id}`),
+}
+
+export const attachmentsApi = {
+  upload: (ticketId, formData) => api.post(`/attachments/upload/${ticketId}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
+  list: (ticketId) => api.get(`/attachments/ticket/${ticketId}`),
+  delete: (id) => api.delete(`/attachments/${id}`),
+  url: (id) => `${api.defaults.baseURL}/attachments/file/${id}`,
+}
+
+export const customersApi = {
+  history: (customerId) => api.get(`/customers/${customerId}/history`),
+}

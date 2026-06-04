@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/auth'
-import { LayoutDashboard, Ticket, BookOpen, Bot, LogOut, Users, UserCircle, Settings } from 'lucide-react'
+import { LayoutDashboard, Ticket, BookOpen, Bot, LogOut, Users, UserCircle, Zap } from 'lucide-react'
 import { cn } from '../lib/utils'
 
 function NavItem({ to, icon: Icon, label, active }) {
@@ -34,6 +34,7 @@ export default function Layout({ children }) {
     { to: '/tickets', icon: Ticket, label: 'Tickets' },
     { to: '/knowledge-base', icon: BookOpen, label: 'Knowledge Base' },
     ...(isAdmin ? [{ to: '/agents', icon: Users, label: 'Agents' }] : []),
+    { to: '/canned', icon: Zap, label: 'Canned Replies' },
   ]
 
   const customerNav = [

@@ -11,25 +11,66 @@ Return exactly this JSON (no markdown, no extra text):
   "sentiment": "positive|neutral|frustrated|angry"
 }}"""
 
-GENERATE_REPLY_PROMPT = """You are a helpful customer support agent. Generate a professional, empathetic reply to this support ticket.
-
-Ticket Title: {title}
-Customer Message: {description}
-
-{kb_context}
-
-Guidelines:
-- Be friendly and professional
-- Address the specific issue using the KB articles above if relevant
-- Keep the reply concise but complete
-- Sign off as "Support Team"
-
-Write only the reply message, no subject line or metadata."""
-
 KB_CONTEXT_TEMPLATE = """Relevant knowledge base articles found:
 {articles}
 
 Use this information to answer the customer's question accurately."""
+
+# ── 3 reply types for the Smart Reply Generator ───────────────────────────────
+
+PROFESSIONAL_REPLY_PROMPT = """You are an experienced customer support agent. Write a professional, empathetic reply to this support ticket.
+
+Ticket Title: {title}
+Customer's issue: {description}
+Conversation so far:
+{conversation}
+
+{kb_context}
+
+Write a warm, professional reply that:
+- Acknowledges the customer's issue with empathy
+- Provides a clear, helpful response
+- Uses the KB articles above if relevant
+- Is concise (3-5 sentences max)
+- Signs off as "Support Team"
+
+Write ONLY the reply text, nothing else."""
+
+TROUBLESHOOTING_REPLY_PROMPT = """You are a technical support specialist. Write a structured troubleshooting reply for this ticket.
+
+Ticket Title: {title}
+Customer's issue: {description}
+Conversation so far:
+{conversation}
+
+{kb_context}
+
+Write a reply that includes:
+1. A brief empathetic opening (1 sentence)
+2. Numbered troubleshooting steps (3-5 specific steps the customer can try)
+3. A closing asking them to report back
+
+Format clearly with numbered steps. Use KB articles above for accurate steps.
+Write ONLY the reply text, nothing else."""
+
+ESCALATION_REPLY_PROMPT = """You are a senior customer support agent handling an escalated case. Write an escalation message for this ticket.
+
+Ticket Title: {title}
+Customer's issue: {description}
+Conversation so far:
+{conversation}
+
+Write a reply that:
+- Acknowledges the severity and urgency of the issue
+- Confirms the ticket is being escalated to a specialist team
+- Sets a clear expectation (e.g. response within 24 hours)
+- Provides any immediate workaround if possible
+- Expresses genuine apology and commitment to resolution
+- Signs off as "Senior Support Team"
+
+Write ONLY the reply text, nothing else."""
+
+GENERATE_REPLY_PROMPT = PROFESSIONAL_REPLY_PROMPT  # default for auto-reply
 
 CHAT_SYSTEM_PROMPT = """You are a helpful AI support assistant for {company_name}.
 

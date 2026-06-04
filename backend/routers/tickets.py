@@ -11,6 +11,7 @@ from models.ticket import Ticket, TicketStatus, TicketPriority, TicketCategory, 
 from models.user import User
 from models.message import Message
 from core.security import get_current_user
+from routers.activity import log_activity, get_sla_due
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -118,6 +119,7 @@ async def create_ticket(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    from routers.activity import get_sla_due
     ticket = Ticket(
         title=data.title,
         description=data.description,
@@ -127,6 +129,7 @@ async def create_ticket(
         category=data.category,
         mode=TicketMode.ai,
         ai_active=True,
+        sla_due_at=get_sla_due(datetime.utcnow(), data.priority),
     )
     db.add(ticket)
     await db.flush()
@@ -138,6 +141,7 @@ async def create_ticket(
         content=data.description,
     )
     db.add(message)
+    await log_activity(db, ticket.id, "ticket_created", {"title": data.title, "priority": str(data.priority)}, current_user.id)
     await db.commit()
 
     background_tasks.add_task(
@@ -243,15 +247,22 @@ async def update_ticket(
         raise HTTPException(status_code=403, detail="Access denied")
 
     if data.status is not None:
+        old_status = ticket.status
         ticket.status = data.status
         if data.status == TicketStatus.resolved:
             ticket.resolved_at = datetime.utcnow()
+        await log_activity(db, ticket.id, "status_changed",
+            {"from": str(old_status), "to": str(data.status)}, current_user.id)
     if data.priority is not None:
         ticket.priority = data.priority
+        await log_activity(db, ticket.id, "priority_changed", {"to": str(data.priority)}, current_user.id)
     if data.category is not None:
         ticket.category = data.category
     if data.assigned_to_id is not None:
+        old_assignee = ticket.assigned_to_id
         ticket.assigned_to_id = data.assigned_to_id
+        await log_activity(db, ticket.id, "assigned",
+            {"to_agent_id": data.assigned_to_id}, current_user.id)
 
     await db.commit()
     return {"success": True}
@@ -284,9 +295,29 @@ async def add_message(
     )
     db.add(message)
 
+    # Agent replies on open → move to in_progress
     if current_user.role in ("agent", "admin") and ticket.status == TicketStatus.open:
         ticket.status = TicketStatus.in_progress
+        await log_activity(db, ticket_id, "status_changed", {"from": "open", "to": "in_progress"}, current_user.id)
 
+    # Customer replies on resolved/closed → reopen ticket
+    if current_user.role == "customer" and ticket.status in (TicketStatus.resolved, TicketStatus.closed):
+        ticket.status = TicketStatus.open
+        ticket.resolved_at = None
+        await log_activity(db, ticket_id, "status_changed", {"from": str(ticket.status), "to": "open", "reason": "customer_replied"}, current_user.id)
+
+    # Agent replies on resolved/closed → reopen to in_progress
+    if current_user.role in ("agent", "admin") and ticket.status in (TicketStatus.resolved, TicketStatus.closed) and not is_internal:
+        ticket.status = TicketStatus.in_progress
+        ticket.resolved_at = None
+        await log_activity(db, ticket_id, "status_changed", {"from": str(ticket.status), "to": "in_progress", "reason": "agent_replied"}, current_user.id)
+
+    # Track first response time for SLA
+    if current_user.role in ("agent", "admin") and not ticket.first_responded_at and not is_internal:
+        ticket.first_responded_at = datetime.utcnow()
+
+    await log_activity(db, ticket_id, "message_added",
+        {"is_internal": is_internal, "sender_role": current_user.role}, current_user.id)
     await db.commit()
     await db.refresh(message)
     return {

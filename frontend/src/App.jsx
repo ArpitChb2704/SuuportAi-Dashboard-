@@ -13,6 +13,7 @@ import ChatPage from './pages/Chat'
 import MyTicketsPage from './pages/MyTickets'
 import AgentsPage from './pages/Agents'
 import ProfilePage from './pages/Profile'
+import CannedResponsesPage from './pages/CannedResponses'
 import InviteRegisterPage from './pages/InviteRegister'
 
 function ProtectedRoute({ children, requireAgent, requireAdmin }) {
@@ -58,6 +59,8 @@ export default function App() {
 
         {/* Profile — all roles */}
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+
+        <Route path="/canned" element={<ProtectedRoute requireAgent><CannedResponsesPage /></ProtectedRoute>} />
 
         {/* Fallback */}
         <Route path="/" element={<Navigate to="/login" replace />} />
